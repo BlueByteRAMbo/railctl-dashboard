@@ -32,8 +32,8 @@ export default function StationBoardPage() {
   return (
     <>
       <div className="page-header">
-        <h1 className="page-title">STATION BOARD</h1>
-        <div className="page-subtitle">TRAINS ARRIVING AND LEAVING SOON</div>
+        <h1 className="page-title">Station board</h1>
+        <div className="page-subtitle">Trains arriving and leaving in the next few hours, with platforms.</div>
       </div>
       <div className="page-body">
         <form className="input-group" onSubmit={submit}>
@@ -44,7 +44,7 @@ export default function StationBoardPage() {
               <option value={2}>2 hours</option><option value={4}>4 hours</option><option value={8}>8 hours</option>
             </select>
           </div>
-          <button className="btn btn-primary" disabled={loading || !code.trim()}>{data ? 'REFRESH' : 'SHOW BOARD'}</button>
+          <button className="btn btn-primary" disabled={loading || !code.trim()}>{data ? 'Refresh' : 'Show board'}</button>
         </form>
         {recent.length > 0 && !data && (
           <div className="chips"><span className="card-sub">Recent:</span>
@@ -53,7 +53,7 @@ export default function StationBoardPage() {
         )}
         <Status loading={loading} error={error} />
         {data && (
-          <div className="animate-in">
+          <div>
             {data.summary && <div className="card-sub" style={{ marginBottom: 12 }}>{data.summary}</div>}
             {data.trains.length > 4 && (
               <div className="input-field" style={{ marginBottom: 16 }}>
@@ -71,17 +71,17 @@ export default function StationBoardPage() {
                       <Link href={`/live-status?trainNo=${t.trainNumber}`} className="train-link">{t.trainNumber}</Link>
                       {' '}{t.trainName}
                       {t.type && <span className="tr-code">{t.type}</span>}
-                      {t.cancelled && <span className="pill k-wl">CANCELLED</span>}
+                      {t.cancelled && <span className="pill k-wl">Cancelled</span>}
                     </div>
                     <div className="tr-sub"><span>{t.from.name || t.from.code} → {t.to.name || t.to.code}</span>{t.classes && <span>{t.classes}</span>}</div>
                   </div>
                   <div className="board-time">
-                    <label>Arr</label><b>{t.arrival.actual || t.arrival.scheduled || '—'}</b>
+                    <label>Arrives</label><b>{t.arrival.actual || t.arrival.scheduled || '—'}</b>
                     {t.arrival.actual && t.arrival.scheduled && t.arrival.actual !== t.arrival.scheduled && <s>{t.arrival.scheduled}</s>}
                     <Delay min={t.arrival.delay} />
                   </div>
                   <div className="board-time">
-                    <label>Dep</label><b>{t.departure.actual || t.departure.scheduled || '—'}</b>
+                    <label>Departs</label><b>{t.departure.actual || t.departure.scheduled || '—'}</b>
                     {t.departure.actual && t.departure.scheduled && t.departure.actual !== t.departure.scheduled && <s>{t.departure.scheduled}</s>}
                     <Delay min={t.departure.delay} />
                   </div>

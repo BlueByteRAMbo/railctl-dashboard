@@ -40,6 +40,7 @@ export default function TrainsBetweenPage() {
   const submit = (e) => { e.preventDefault(); run(from, to, date); };
 
   const day = weekday(date);
+  const dayName = { MON: 'Monday', TUE: 'Tuesday', WED: 'Wednesday', THU: 'Thursday', FRI: 'Friday', SAT: 'Saturday', SUN: 'Sunday' }[day];
   const [lo, hi] = SLOTS.find((s) => s[0] === slot).slice(2);
   const list = (data || [])
     .filter((t) => { const m = mins(t.departure); return m === null || (m >= lo && m < hi); })
@@ -60,7 +61,7 @@ export default function TrainsBetweenPage() {
       </div>
       <div className="tc-route">
         <div className="tc-end"><div className="tc-time">{t.departure || '—'}</div><div className="tc-stn">{t.fromName || t.from} <b>{t.from}</b></div></div>
-        <div className="tc-line"><span>{t.duration || ''}</span><small>{t.distance ? `${t.distance} km` : ''}{t.halts !== null ? ` · ${t.halts} halts` : ''}</small></div>
+        <div className="tc-line"><span>{t.duration || ''}</span><small>{t.distance ? `${t.distance} km` : ''}{t.halts !== null ? `, ${t.halts} halts` : ''}</small></div>
         <div className="tc-end r"><div className="tc-time">{t.arrival || '—'}</div><div className="tc-stn"><b>{t.to}</b> {t.toName || t.to}</div></div>
       </div>
       <div className="tc-actions">
@@ -74,8 +75,8 @@ export default function TrainsBetweenPage() {
   return (
     <>
       <div className="page-header">
-        <h1 className="page-title">TRAINS BETWEEN STATIONS</h1>
-        <div className="page-subtitle">SEARCH BY STATION NAME OR CODE</div>
+        <h1 className="page-title">Find trains</h1>
+        <div className="page-subtitle">Direct trains between two stations. Type a station name or its code.</div>
       </div>
       <div className="page-body">
         <form className="input-group" onSubmit={submit}>
@@ -87,7 +88,7 @@ export default function TrainsBetweenPage() {
             <label htmlFor="date">Date</label>
             <input id="date" type="date" value={date} min={istDate()} onChange={(e) => setDate(e.target.value)} />
           </div>
-          <button className="btn btn-primary" disabled={loading || !from || !to || !date}>SEARCH</button>
+          <button className="btn btn-primary" disabled={loading || !from || !to || !date}>Find trains</button>
         </form>
         {recent.length > 0 && !data && (
           <div className="chips"><span className="card-sub">Recent:</span>
@@ -100,7 +101,7 @@ export default function TrainsBetweenPage() {
         <Status loading={loading} error={error} />
         {data && data.length === 0 && <div className="empty-state">No direct trains found between these stations.</div>}
         {data && data.length > 0 && (
-          <div className="animate-in">
+          <div>
             <div className="filters">
               <div className="seg" role="group" aria-label="Departure time">
                 {SLOTS.map(([id, label]) => (
@@ -113,13 +114,13 @@ export default function TrainsBetweenPage() {
                 ))}
               </div>
             </div>
-            <div className="section-title">{runs.length} TRAIN{runs.length === 1 ? '' : 'S'} ON {day}</div>
-            {runs.length === 0 && <div className="empty-state">No train in this time range runs on {day}.</div>}
+            <h2 className="section-title">{runs.length} train{runs.length === 1 ? '' : 's'} on {dayName}</h2>
+            {runs.length === 0 && <div className="empty-state">No train in this time range runs on {dayName}.</div>}
             <div className="train-list">{runs.map((t) => card(t, false))}</div>
             {notToday.length > 0 && (
               <>
                 <button type="button" className="btn" style={{ margin: '20px 0 12px' }} onClick={() => setShowAll(!showAll)}>
-                  {showAll ? 'HIDE' : 'SHOW'} {notToday.length} TRAIN{notToday.length === 1 ? '' : 'S'} THAT DO NOT RUN ON {day}
+                  {showAll ? 'Hide' : 'Show'} {notToday.length} train{notToday.length === 1 ? '' : 's'} that don’t run on {dayName}
                 </button>
                 {showAll && <div className="train-list">{notToday.map((t) => card(t, true))}</div>}
               </>

@@ -48,10 +48,9 @@ export default function CoachMap({ cls, coach, seats = [] }) {
     const s = byBerth.get(c.n);
     return (
       <div key={c.n} className={`berth t-${c.t}${s ? ` hl k-${s.kind}` : ''}`}
-        title={`${coach ? `${coach} · ` : ''}${c.n} · ${BERTH_NAMES[c.t] || c.t}${s ? ` · ${s.title}` : ''}`}>
+        title={`${coach ? `${coach}, ` : ''}${c.n} ${BERTH_NAMES[c.t] || c.t}${s ? `, ${s.title}` : ''}`}>
         <span className="berth-n">{c.n}</span>
-        <span className="berth-t">{c.t}</span>
-        {s && <span className="berth-tag">{s.tag}</span>}
+        <span className="berth-t">{s ? s.tag : c.t}</span>
       </div>
     );
   };
@@ -61,13 +60,13 @@ export default function CoachMap({ cls, coach, seats = [] }) {
       <div className="coach-head">
         <div>
           <span className="coach-code">{coach || '—'}</span>
-          <span className="card-sub"> {CLASS_NAMES[cls] || cls} · {layout.variant} coach · {layout.total} {isSeat ? 'seats' : 'berths'}</span>
+          <span className="card-sub">{CLASS_NAMES[cls] || cls}, {layout.variant} coach, {layout.total} {isSeat ? 'seats' : 'berths'}</span>
         </div>
         {options.length > 1 && (
           <div className="seg" role="group" aria-label="Coach build">
             {options.map((o) => (
               <button key={o.variant} type="button" className={o.variant === layout.variant ? 'on' : ''}
-                onClick={() => setVariant(o.variant)}>{o.variant} · {o.total}</button>
+                onClick={() => setVariant(o.variant)}>{o.variant} ({o.total})</button>
             ))}
           </div>
         )}
@@ -75,7 +74,7 @@ export default function CoachMap({ cls, coach, seats = [] }) {
 
       <div className="coach-scroll" ref={scroller}>
         <div className={`coach ${isSeat ? 'coach-seat' : ''} ${isCabin ? 'coach-cabin' : ''}`}>
-          <div className="coach-end"><span>WC</span><span>DOOR</span><span>WC</span></div>
+          <div className="coach-end" aria-hidden="true"><span>Toilet</span><span>Door</span></div>
           {groups.map((g) => (
             <div key={g.id} className="bay">
               {isCabin && <div className="bay-label">{g.rows[0].label}</div>}
@@ -92,7 +91,7 @@ export default function CoachMap({ cls, coach, seats = [] }) {
               </div>
             </div>
           ))}
-          <div className="coach-end"><span>WC</span><span>DOOR</span><span>WC</span></div>
+          <div className="coach-end" aria-hidden="true"><span>Door</span><span>Toilet</span></div>
         </div>
       </div>
       {mismatches.map((s) => (
@@ -101,8 +100,8 @@ export default function CoachMap({ cls, coach, seats = [] }) {
         </div>
       ))}
       <div className="coach-legend card-sub">
-        {isSeat ? 'W window · M middle · A aisle' : 'LB lower · MB middle · UB upper · SL side lower · SU side upper'}
-        {' · '}Layout from published Indian Railways seat maps; pick LHB or ICF if your coach looks different.
+        {isSeat ? 'W window, M middle, A aisle.' : 'LB lower, MB middle, UB upper, SL side lower, SU side upper.'}
+        {' '}Layouts follow published Indian Railways seat maps. Switch between LHB and ICF if your coach looks different.
       </div>
     </div>
   );

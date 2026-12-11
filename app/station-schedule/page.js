@@ -24,8 +24,8 @@ export default function SchedulePage() {
   return (
     <>
       <div className="page-header">
-        <h1 className="page-title">TRAIN SCHEDULE</h1>
-        <div className="page-subtitle">FULL ROUTE TIMETABLE</div>
+        <h1 className="page-title">Train schedule</h1>
+        <div className="page-subtitle">Every stop with arrival, departure and halt times.</div>
       </div>
       <div className="page-body">
         <form className="input-group" onSubmit={submit}>
@@ -34,7 +34,7 @@ export default function SchedulePage() {
             <input id="train" inputMode="numeric" value={trainNo} placeholder="e.g. 12301"
               onChange={(e) => setTrainNo(e.target.value.replace(/\D/g, '').slice(0, 5))} />
           </div>
-          <button className="btn btn-primary" disabled={loading || trainNo.length !== 5}>GET SCHEDULE</button>
+          <button className="btn btn-primary" disabled={loading || trainNo.length !== 5}>Show schedule</button>
         </form>
         {recent.length > 0 && !data && (
           <div className="chips"><span className="card-sub">Recent:</span>
@@ -43,11 +43,11 @@ export default function SchedulePage() {
         )}
         <Status loading={loading} error={error} />
         {data && (
-          <div className="animate-in">
+          <div>
             <div className="live-hero">
               <div>
                 <div className="train-number">{data.trainNumber}</div>
-                <div className="tk-trainname">{data.trainName}{data.type ? ` · ${data.type}` : ''}</div>
+                <div className="tk-trainname">{data.trainName}{data.type ? `, ${data.type.toLowerCase()}` : ''}</div>
                 <div className="tk-route compact">
                   <div className="tk-stn"><div className="tk-code">{data.from.code}</div><div className="tk-name">{data.from.time}</div></div>
                   <div className="tk-line"><span>{data.travelTime || ''}</span></div>
@@ -59,12 +59,12 @@ export default function SchedulePage() {
                 <div><label>Stops</label>{data.stations.length}</div>
                 <div><label>Distance</label>{data.stations[last]?.distance ?? '—'} km</div>
                 <div className="actions">
-                  <Link className="btn" href={`/live-status?trainNo=${data.trainNumber}`}>LIVE STATUS →</Link>
+                  <Link className="btn" href={`/live-status?trainNo=${data.trainNumber}`}>Live status</Link>
                 </div>
               </div>
             </div>
 
-            <div className="section-title">ROUTE</div>
+            <h2 className="section-title">Route</h2>
             <div className="track-card">
               <ol className="track">
                 {data.stations.map((s, i) => {
@@ -73,7 +73,7 @@ export default function SchedulePage() {
                     <li key={`${s.code}-${i}`} className={`tr-row stop upcoming${i === 0 || i === last ? ' end' : ''}`}>
                       <div className="tr-time">
                         <div className="sched">{s.departure && i !== last ? s.departure : s.arrival || '—'}</div>
-                        {newDay && <div className="day-tag">DAY {s.day}</div>}
+                        {newDay && <div className="day-tag">Day {s.day}</div>}
                       </div>
                       <div className="tr-rail"><span className="tr-dot" /></div>
                       <div className="tr-info">

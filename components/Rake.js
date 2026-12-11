@@ -13,7 +13,7 @@ export default function Rake({ coaches, highlight }) {
       <div className="rake">
         {coaches.map((c, i) => (
           <div key={`${c.number}-${i}`} className={`rake-coach r-${kindOf(c.number)}${c.number === highlight ? ' hl' : ''}`}
-            title={`${c.number}${c.cls ? ` · ${c.cls}` : ''} · position ${c.position ?? i}`}>
+            title={`${c.number}${c.cls && c.cls !== c.number ? `, ${c.cls}` : ''}, position ${c.position ?? i}`}>
             {c.number}
           </div>
         ))}

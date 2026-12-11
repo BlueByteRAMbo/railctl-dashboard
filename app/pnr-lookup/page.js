@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useApi } from '../../components/useApi';
 import Status from '../../components/Status';
 import CoachMap from '../../components/CoachMap';
@@ -32,8 +32,8 @@ function seatText(s) {
   if (!s) return '—';
   const kind = statusKind(s.status);
   if (s.coach && s.berth) {
-    const type = BERTH_NAMES[s.berthCode] ? ` · ${BERTH_NAMES[s.berthCode]}` : '';
-    return `${s.coach} · ${kind === 'rac' ? 'shares ' : ''}${s.berth}${type}`;
+    const type = BERTH_NAMES[s.berthCode] ? ` (${BERTH_NAMES[s.berthCode].toLowerCase()})` : '';
+    return `${s.coach}, ${kind === 'rac' ? 'shares berth ' : 'berth '}${s.berth}${type}`;
   }
   if (s.berth && kind !== 'cnf') return `#${s.berth} in queue`;
   return s.details || '—';
@@ -45,15 +45,26 @@ export default function PnrPage() {
   const api = useApi();
   const data = sample || api.data;
 
-  const submit = (e) => {
-    e.preventDefault();
+  const check = (value) => {
     setSample(null);
     api.load('/api/pnr', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pnr }),
+      body: JSON.stringify({ pnr: value }),
     });
   };
+  const submit = (e) => { e.preventDefault(); check(pnr); };
+
+  // A PNR typed on the home page arrives through sessionStorage, never the URL.
+  useEffect(() => {
+    const handed = sessionStorage.getItem('railctl:pnr');
+    if (handed) {
+      sessionStorage.removeItem('railctl:pnr');
+      setPnr(handed);
+      check(handed);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Group seated passengers by coach for the seat maps.
   const coaches = new Map();
@@ -62,7 +73,7 @@ export default function PnrPage() {
     if (!s?.coach || !s.berth) return;
     const kind = statusKind(s.status);
     if (!coaches.has(s.coach)) coaches.set(s.coach, []);
-    coaches.get(s.coach).push({ berth: s.berth, code: s.berthCode, kind, tag: `P${i + 1}`, title: `Passenger ${i + 1} · ${STATUS_LABEL[kind]}` });
+    coaches.get(s.coach).push({ berth: s.berth, code: s.berthCode, kind, tag: `P${i + 1}`, title: `Passenger ${i + 1}, ${STATUS_LABEL[kind].toLowerCase()}` });
   });
   const unseated = data?.passengers.filter((p) => !p.current?.coach || !p.current?.berth) || [];
   const chartDone = /prepared/i.test(data?.chart || '') && !/not/i.test(data?.chart || '');
@@ -70,8 +81,8 @@ export default function PnrPage() {
   return (
     <>
       <div className="page-header">
-        <h1 className="page-title">PNR STATUS</h1>
-        <div className="page-subtitle">YOUR PNR IS SENT TO A THIRD-PARTY DATA PROVIDER (RAILKIT) AND NOT STORED HERE</div>
+        <h1 className="page-title">PNR status</h1>
+        <div className="page-subtitle">Your PNR goes to RailKit, our data provider, to fetch the status. RailCTL does not store it.</div>
       </div>
       <div className="page-body">
         <form className="input-group" onSubmit={submit}>
@@ -80,13 +91,13 @@ export default function PnrPage() {
             <input id="pnr" inputMode="numeric" autoComplete="off" value={pnr} placeholder="e.g. 4521378960"
               onChange={(e) => setPnr(e.target.value.replace(/\D/g, '').slice(0, 10))} />
           </div>
-          <button className="btn btn-primary" disabled={api.loading || pnr.length !== 10}>CHECK</button>
-          <button type="button" className="btn" onClick={() => setSample(SAMPLE)}>SEE AN EXAMPLE</button>
+          <button className="btn btn-primary" disabled={api.loading || pnr.length !== 10}>Check PNR</button>
+          <button type="button" className="btn" onClick={() => setSample(SAMPLE)}>Show an example</button>
         </form>
         {!sample && <Status loading={api.loading} error={api.error} />}
 
         {data && (
-          <div className="animate-in">
+          <div>
             {data.sample && <div className="note">Example ticket, not real data. Enter your PNR above to see yours.</div>}
 
             <div className="ticket">
@@ -110,7 +121,7 @@ export default function PnrPage() {
               </div>
             </div>
 
-            <div className="section-title">PASSENGERS</div>
+            <h2 className="section-title">Passengers</h2>
             <div className="pax-list">
               {data.passengers.map((p, i) => {
                 const kind = statusKind(p.current?.status);
@@ -135,7 +146,7 @@ export default function PnrPage() {
 
             {coaches.size > 0 && (
               <>
-                <div className="section-title">YOUR SEATS</div>
+                <h2 className="section-title">Where you sit</h2>
                 {[...coaches].map(([coach, seats]) => (
                   <CoachMap key={coach} cls={data.travelClass} coach={coach} seats={seats} />
                 ))}
@@ -143,7 +154,7 @@ export default function PnrPage() {
             )}
             {unseated.length > 0 && (
               <div className="card card-sub" style={{ marginTop: 12 }}>
-                {unseated.length === data.passengers.length ? 'No berth is assigned yet.' : `${unseated.length} passenger(s) have no berth yet.`}
+                {unseated.length === data.passengers.length ? 'No berth is assigned yet.' : unseated.length === 1 ? 'One passenger has no berth yet.' : `${unseated.length} passengers have no berth yet.`}
                 {' '}Berths are allotted when the ticket confirms or the chart is prepared.
               </div>
             )}

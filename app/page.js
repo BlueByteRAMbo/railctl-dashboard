@@ -1,49 +1,82 @@
 'use client';
+import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useRecent } from '../components/useUrlState';
+import { istDate } from '../lib/validate';
 
-const features = [
-  { icon: '◉', title: 'Live Train Status', desc: 'Follow the train on a live track: every station, platform, delays and coach order.', href: '/live-status', accent: '#10B981' },
-  { icon: '◈', title: 'PNR Status', desc: 'See your berths on a top-view map of your coach, coloured by status.', href: '/pnr-lookup', accent: '#F59E0B' },
-  { icon: '⇌', title: 'Trains Between Stations', desc: 'Find trains for your date, filter by departure time and sort by the fastest.', href: '/trains-between', accent: '#C084FC' },
-  { icon: '▦', title: 'Seats & Fare', desc: 'Check availability for the coming days and the full fare breakdown.', href: '/availability', accent: '#38BDF8' },
-  { icon: '◫', title: 'Train Schedule', desc: 'Full route with arrival, departure, halts, distance and day of journey.', href: '/station-schedule', accent: '#3B82F6' },
-  { icon: '▤', title: 'Station Board', desc: 'Trains arriving and leaving a station in the next few hours, with platforms.', href: '/station-board', accent: '#F472B6' },
+const tools = [
+  ['/live-status', 'Live train status', 'Where a train is now, every station on the way, platforms and delays.'],
+  ['/pnr-lookup', 'PNR status', 'Your booking status and your berths marked on a map of the coach.'],
+  ['/trains-between', 'Find trains', 'Direct trains between two stations on your travel date.'],
+  ['/availability', 'Seats & fare', 'Seats left for the next few days and the full fare.'],
+  ['/station-schedule', 'Train schedule', 'Every stop with arrival, departure and halt times.'],
+  ['/station-board', 'Station board', 'Trains arriving and leaving a station soon, with platforms.'],
 ];
 
 export default function HomePage() {
+  const router = useRouter();
+  const [trainNo, setTrainNo] = useState('');
+  const [pnr, setPnr] = useState('');
   const [trains] = useRecent('railctl:trains');
   const [routes] = useRecent('railctl:routes');
+
+  const track = (e) => {
+    e.preventDefault();
+    router.push(`/live-status?trainNo=${trainNo}&date=${istDate()}`);
+  };
+  const checkPnr = (e) => {
+    e.preventDefault();
+    sessionStorage.setItem('railctl:pnr', pnr);
+    router.push('/pnr-lookup');
+  };
+
   return (
     <>
-      <div className="page-header">
-        <div className="page-title">OVERVIEW</div>
-        <div className="page-subtitle">TRAIN, PNR AND SCHEDULE TOOLS</div>
-      </div>
-      <div className="page-body">
-        {(trains.length > 0 || routes.length > 0) && (
-          <>
-            <div className="section-title">PICK UP WHERE YOU LEFT OFF</div>
-            <div className="chips" style={{ marginBottom: 28 }}>
-              {trains.map((no) => <Link key={no} className="chip" href={`/live-status?trainNo=${no}`}>◉ {no} live</Link>)}
-              {routes.map((r) => <Link key={`${r.from}-${r.to}`} className="chip" href={`/trains-between?from=${r.from}&to=${r.to}`}>⇌ {r.from} → {r.to}</Link>)}
+      <h1 className="page-title">RailCTL</h1>
+      <p className="home-lead">Train running status, PNR, schedules and seats for Indian Railways, in one place.</p>
+
+      <div className="quick">
+        <form onSubmit={track}>
+          <h2>Where is my train?</h2>
+          <div className="input-group">
+            <div className="input-field">
+              <label htmlFor="q-train">Train number</label>
+              <input id="q-train" inputMode="numeric" value={trainNo} placeholder="e.g. 12301"
+                onChange={(e) => setTrainNo(e.target.value.replace(/\D/g, '').slice(0, 5))} />
             </div>
-          </>
-        )}
-        <div className="section-title">TOOLS</div>
-        <div className="grid-3">
-          {features.map((f) => (
-            <Link key={f.href} href={f.href} className="feature-card-link">
-              <div className="feature-card" style={{ '--accent': f.accent }}>
-                <div className="feature-icon">{f.icon}</div>
-                <div className="feature-title">{f.title}</div>
-                <div className="feature-desc">{f.desc}</div>
-                <div className="feature-cta">OPEN →</div>
-              </div>
-            </Link>
-          ))}
-        </div>
+            <button className="btn btn-primary" disabled={trainNo.length !== 5}>Track train</button>
+          </div>
+        </form>
+        <form onSubmit={checkPnr}>
+          <h2>Check a PNR</h2>
+          <div className="input-group">
+            <div className="input-field">
+              <label htmlFor="q-pnr">PNR (10 digits)</label>
+              <input id="q-pnr" inputMode="numeric" autoComplete="off" value={pnr} placeholder="e.g. 4521378960"
+                onChange={(e) => setPnr(e.target.value.replace(/\D/g, '').slice(0, 10))} />
+            </div>
+            <button className="btn btn-primary" disabled={pnr.length !== 10}>Check PNR</button>
+          </div>
+        </form>
       </div>
+
+      {(trains.length > 0 || routes.length > 0) && (
+        <>
+          <h2 className="section-title">Your recent searches</h2>
+          <div className="chips" style={{ margin: '0 0 36px' }}>
+            {trains.map((no) => <Link key={no} className="chip" href={`/live-status?trainNo=${no}`}>Train {no}</Link>)}
+            {routes.map((r) => <Link key={`${r.from}-${r.to}`} className="chip" href={`/trains-between?from=${r.from}&to=${r.to}`}>{r.from} to {r.to}</Link>)}
+          </div>
+        </>
+      )}
+
+      <h2 className="section-title">Everything else</h2>
+      <nav className="tools" aria-label="All tools">
+        {tools.map(([href, title, desc]) => (
+          <Link key={href} href={href}><b>{title}</b><span>{desc}</span></Link>
+        ))}
+      </nav>
     </>
   );
 }

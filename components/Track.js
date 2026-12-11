@@ -9,6 +9,13 @@ const t = (x) => {
   return date ? <>{hm}<small>{date}</small></> : hm;
 };
 
+/** 'Arrived 03:18, due 02:40' / 'Leaves 04:50, expected 05:01'. */
+function when(future, past, x, state) {
+  if (!x.actual) return `${future} ${x.scheduled}`;
+  if (state === 'upcoming') return x.actual === x.scheduled ? `${future} ${x.scheduled}` : `${future} ${x.actual}, due ${x.scheduled}`;
+  return x.actual === x.scheduled ? `${past} ${x.actual}` : `${past} ${x.actual}, due ${x.scheduled}`;
+}
+
 /** Vertical track: every stop and every station passed through, with the train marker. */
 export default function Track({ points }) {
   const [showAll, setShowAll] = useState(true);
@@ -35,7 +42,7 @@ export default function Track({ points }) {
   return (
     <div className="track-card">
       <div className="track-tools">
-        <button type="button" className="btn" onClick={jump}>🚆 JUMP TO TRAIN</button>
+        <button type="button" className="btn" onClick={jump}>Go to the train</button>
         {passCount > 0 && (
           <label className="switch">
             <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
@@ -52,7 +59,7 @@ export default function Track({ points }) {
                 <div className="tr-time" />
                 <div className="tr-rail"><span className="tr-dot" /></div>
                 <button type="button" className="tr-fold" onClick={() => setShowAll(true)}>
-                  ··· {r.fold.length} station{r.fold.length > 1 ? 's' : ''} without a stop
+                  Show {r.fold.length} station{r.fold.length > 1 ? 's' : ''} without a stop
                 </button>
               </li>
             );
@@ -65,12 +72,16 @@ export default function Track({ points }) {
               className={`tr-row ${p.type} ${state}`}>
               <div className="tr-time">
                 {p.type === 'stop' ? (
-                  <>
-                    <div className="sched">{t(p.arrival.scheduled === 'SRC' ? p.departure.scheduled : p.arrival.scheduled)}</div>
-                    {(p.arrival.actual || p.departure.actual) && (
-                      <div className="act">{t(p.arrival.actual === 'SRC' ? p.departure.actual : p.arrival.actual)}</div>
-                    )}
-                  </>
+                  (() => {
+                    const sched = p.arrival.scheduled === 'SRC' ? p.departure.scheduled : p.arrival.scheduled;
+                    const actual = p.arrival.actual === 'SRC' ? p.departure.actual : p.arrival.actual;
+                    return (
+                      <>
+                        <div className="sched">{t(sched)}</div>
+                        {actual && actual !== sched && <div className="act">{t(actual)}</div>}
+                      </>
+                    );
+                  })()
                 ) : (
                   <>
                     <div className="sched dim">{t(p.arrival.scheduled || p.departure.scheduled)}</div>
@@ -80,22 +91,22 @@ export default function Track({ points }) {
               </div>
               <div className="tr-rail">
                 <span className="tr-dot" />
-                {i === cur && <span className="tr-train" aria-label="Train is here">🚆</span>}
+                {i === cur && <span className="tr-train" role="img" aria-label="Train is here" />}
               </div>
               <div className="tr-info">
                 <div className="tr-name">
                   {p.name} <span className="tr-code">{p.code}</span>
                   {p.type === 'stop' && p.platform && <span className="pf">PF {p.platform}</span>}
                   {p.type === 'stop' && <Delay min={delay} />}
-                  {i === cur && <span className="pill k-cnf">TRAIN HERE</span>}
+                  {i === cur && <span className="pill k-other">Train is here</span>}
                 </div>
                 {p.type === 'stop' ? (
                   <div className="tr-sub">
-                    {p.arrival.scheduled && p.arrival.scheduled !== 'SRC' && <span>Arr {p.arrival.scheduled}{p.arrival.actual ? `${state === 'upcoming' ? ' · expected ' : ' → '}${p.arrival.actual}` : ''}</span>}
-                    {p.departure.scheduled && p.departure.scheduled !== 'DSTN' && <span>Dep {p.departure.scheduled}{p.departure.actual ? `${state === 'upcoming' ? ' · expected ' : ' → '}${p.departure.actual}` : ''}</span>}
+                    {p.arrival.scheduled && p.arrival.scheduled !== 'SRC' && <span>{when('Arrives', 'Arrived', p.arrival, state)}</span>}
+                    {p.departure.scheduled && p.departure.scheduled !== 'DSTN' && <span>{when('Leaves', 'Left', p.departure, state)}</span>}
                     {p.km !== null && <span>{p.km} km</span>}
                   </div>
-                ) : p.km !== null && <div className="tr-sub"><span>{p.km} km · passes without stopping</span></div>}
+                ) : p.km !== null && <div className="tr-sub"><span>{p.km} km, no stop</span></div>}
               </div>
             </li>
           );

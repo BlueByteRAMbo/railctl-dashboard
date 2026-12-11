@@ -42,8 +42,8 @@ export default function AvailabilityPage() {
   return (
     <>
       <div className="page-header">
-        <h1 className="page-title">SEATS & FARE</h1>
-        <div className="page-subtitle">AVAILABILITY FOR THE NEXT FEW DAYS · BOOK ON IRCTC</div>
+        <h1 className="page-title">Seats &amp; fare</h1>
+        <div className="page-subtitle">Availability for the next few days, and the full fare. Booking happens on IRCTC.</div>
       </div>
       <div className="page-body">
         <form className="input-group" onSubmit={submit}>
@@ -72,13 +72,13 @@ export default function AvailabilityPage() {
             </button>
           ))}
         </div>
-        <button className="btn btn-primary" style={{ marginBottom: 24 }} disabled={loading || !ready} onClick={submit}>CHECK AVAILABILITY</button>
+        <button className="btn btn-primary" style={{ marginBottom: 24 }} disabled={loading || !ready} onClick={submit}>Check seats</button>
         <Status loading={loading} error={error} />
         {data && (
-          <div className="animate-in">
-            <div className="section-title">{data.trainNumber} {data.trainName}</div>
+          <div>
+            <h2 className="section-title">{data.trainNumber} {data.trainName}</h2>
             <div className="card-sub" style={{ marginBottom: 16 }}>
-              {data.from.name || data.from.code} → {data.to.name || data.to.code} · {CLASS_NAMES[f.class]} · {QUOTAS.find((q) => q[0] === f.quota)?.[1]}
+              {data.from.name || data.from.code} to {data.to.name || data.to.code}, {CLASS_NAMES[f.class]}, {QUOTAS.find((q) => q[0] === f.quota)?.[1].toLowerCase()} quota
             </div>
             <div className="avail-grid">
               {data.days.map((d, i) => (
@@ -97,7 +97,7 @@ export default function AvailabilityPage() {
               </div>
             )}
             <a className="btn btn-primary" style={{ display: 'inline-block', marginTop: 16, textDecoration: 'none' }}
-              href="https://www.irctc.co.in" target="_blank" rel="noreferrer">BOOK ON IRCTC ↗</a>
+              href="https://www.irctc.co.in" target="_blank" rel="noreferrer">Book on IRCTC</a>
           </div>
         )}
       </div>
