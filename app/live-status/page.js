@@ -2,26 +2,45 @@
 import { useState } from 'react';
 import { useApi } from '../../components/useApi';
 import Status from '../../components/Status';
+import Track from '../../components/Track';
+import Rake from '../../components/Rake';
+import { Delay } from '../../components/ui';
+import { useUrlInit, setUrl, useRecent } from '../../components/useUrlState';
 import { istDate } from '../../lib/validate';
-
-const time = (t) => (t?.actual || t?.scheduled
-  ? `${t.scheduled || '—'} / ${t.actual || '—'}` : '—');
 
 export default function LiveStatusPage() {
   const [trainNo, setTrainNo] = useState('');
   const [date, setDate] = useState(() => istDate());
+  const [recent, addRecent] = useRecent('railctl:trains');
   const { data, error, loading, load } = useApi();
 
-  const submit = (e) => {
-    e.preventDefault();
-    load(`/api/live-status?trainNo=${trainNo}&date=${date}`);
+  const run = (no, d) => {
+    setUrl({ trainNo: no, date: d });
+    addRecent(no);
+    load(`/api/live-status?trainNo=${no}&date=${d}`);
   };
+  useUrlInit((p) => {
+    const no = (p.get('trainNo') || '').replace(/\D/g, '').slice(0, 5);
+    const d = p.get('date') || istDate();
+    setTrainNo(no); setDate(d);
+    if (no.length === 5) run(no, d);
+  });
+
+  const submit = (e) => { e.preventDefault(); run(trainNo, date); };
+
+  const stops = data?.points.filter((p) => p.type === 'stop') || [];
+  let cur = data ? data.points.findIndex((p) => p.state === 'current') : -1;
+  if (data && cur < 0) cur = data.points.map((p) => p.state).lastIndexOf('passed');
+  const lastStopReached = data?.points.slice(0, cur + 1).filter((p) => p.type === 'stop').at(-1);
+  const nextStop = data?.points.slice(cur + 1).find((p) => p.type === 'stop');
+  const nowDelay = lastStopReached ? (lastStopReached.departure.delay ?? lastStopReached.arrival.delay) : null;
+  const pct = data?.progress.percent;
 
   return (
     <>
       <div className="page-header">
         <h1 className="page-title">LIVE TRAIN STATUS</h1>
-        <div className="page-subtitle">PRESS TRACK AGAIN TO REFRESH</div>
+        <div className="page-subtitle">WHERE IS MY TRAIN · PRESS REFRESH FOR NEW DATA</div>
       </div>
       <div className="page-body">
         <form className="input-group" onSubmit={submit}>
@@ -35,34 +54,51 @@ export default function LiveStatusPage() {
             <input id="date" type="date" value={date} min={istDate(-5)} max={istDate()}
               onChange={(e) => setDate(e.target.value)} />
           </div>
-          <button className="btn btn-primary" disabled={loading || trainNo.length !== 5}>TRACK</button>
+          <button className="btn btn-primary" disabled={loading || trainNo.length !== 5}>{data ? 'REFRESH' : 'TRACK'}</button>
         </form>
+        {recent.length > 0 && !data && (
+          <div className="chips"><span className="card-sub">Recent:</span>
+            {recent.map((no) => <button key={no} type="button" className="chip" onClick={() => { setTrainNo(no); run(no, date); }}>{no}</button>)}
+          </div>
+        )}
         <Status loading={loading} error={error} />
         {data && (
-          <>
-            <div className="section-title">{data.trainNumber} {data.trainName}</div>
-            <div className="card" style={{ marginBottom: 16 }}>
-              <div>{data.note || 'No status message'}</div>
-              <div className="card-sub">
-                Updated: {data.lastUpdate || 'unknown'}
-                {data.percent !== null && ` · ${Math.round(data.percent)}% of journey`}
+          <div className="animate-in">
+            <div className="live-hero">
+              <div>
+                <div className="train-number">{data.trainNumber}</div>
+                <div className="tk-trainname">{data.trainName}</div>
+                <div className="live-note">{data.note || 'No status message'}</div>
+                <div className="card-sub">Updated {data.lastUpdate || 'time unknown'}{data.date ? ` · Started ${data.date}` : ''}</div>
+              </div>
+              <div className="live-stats">
+                <div><label>Running</label><Delay min={nowDelay} />{nowDelay === null && '—'}</div>
+                <div><label>Next stop</label>{nextStop ? `${nextStop.name}` : (data.progress.status === 'completed' ? 'Reached' : '—')}
+                  {nextStop?.arrival.scheduled && <span className="card-sub"> · {nextStop.arrival.scheduled}</span>}</div>
+                <div><label>Covered</label>{data.progress.km ?? '—'}{data.totalKm ? ` / ${data.totalKm} km` : ' km'}</div>
+                <div><label>Avg speed</label>{data.avgSpeed ? `${Math.round(data.avgSpeed)} km/h` : '—'}</div>
               </div>
             </div>
-            <div className="card table-wrap">
-              <table className="data-table">
-                <thead><tr><th>Station</th><th>Code</th><th>Arrival (sched / actual)</th><th>Departure (sched / actual)</th><th>PF</th><th>Status</th></tr></thead>
-                <tbody>
-                  {data.stops.map((s, i) => (
-                    <tr key={`${s.code}-${i}`}>
-                      <td>{s.name}</td><td>{s.code}</td>
-                      <td>{time(s.arrival)}</td><td>{time(s.departure)}</td>
-                      <td>{s.platform || '—'}</td><td>{s.state}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
+
+            {pct !== null && (
+              <div className="journey">
+                <div className="journey-bar"><div className="journey-fill" style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}><span>🚆</span></div></div>
+                <div className="journey-ends">
+                  <span>{stops[0]?.name}</span><span>{Math.round(pct)}%</span><span>{stops.at(-1)?.name}</span>
+                </div>
+              </div>
+            )}
+
+            {data.coaches.length > 0 && (
+              <>
+                <div className="section-title">COACH ORDER</div>
+                <Rake coaches={data.coaches} />
+              </>
+            )}
+
+            <div className="section-title">ROUTE</div>
+            <Track points={data.points} />
+          </div>
         )}
       </div>
     </>

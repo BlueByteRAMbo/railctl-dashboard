@@ -8,6 +8,8 @@ const navItems = [
   { href: '/pnr-lookup', icon: '◈', label: 'PNR Lookup' },
   { href: '/station-schedule', icon: '◫', label: 'Train Schedule' },
   { href: '/trains-between', icon: '⇌', label: 'Trains Between' },
+  { href: '/availability', icon: '▦', label: 'Seats & Fare' },
+  { href: '/station-board', icon: '▤', label: 'Station Board' },
 ];
 
 export default function Sidebar() {
