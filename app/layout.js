@@ -5,7 +5,7 @@ import { SpeedInsights } from '@vercel/speed-insights/next';
 
 export const metadata = {
   title: 'RailCTL — Indian Railways Dashboard',
-  description: 'Admin dashboard for Indian Railways',
+  description: 'Unofficial train status, PNR, schedule and route search',
 };
 
 export default function RootLayout({ children }) {

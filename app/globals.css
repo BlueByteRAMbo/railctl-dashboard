@@ -665,3 +665,24 @@ html, body {
   margin-top: 4px;
   letter-spacing: 1px;
 }
+
+/* Fixes: wide tables, readable muted text, phones */
+:root { --text-muted: #8391A7; }
+.table-wrap { padding: 0; overflow-x: auto; }
+.btn:not(.btn-primary) { background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-bright); }
+.sidebar-footer a { color: var(--amber); }
+
+@media (max-width: 700px) {
+  html, body { overflow: auto; height: auto; }
+  .app-shell { flex-direction: column; height: auto; min-height: 100vh; overflow: visible; }
+  .sidebar { width: 100%; min-width: 0; }
+  .sidebar-nav { flex-direction: row; overflow-x: auto; }
+  .nav-link { white-space: nowrap; }
+  .nav-section-label, .nav-link.active::before { display: none; }
+  .main-content { overflow: visible; }
+  .page-header { position: static; padding: 20px 16px 0; }
+  .page-body { padding: 20px 16px; }
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .input-field { width: 100%; }
+  .input-field input { min-width: 0; width: 100%; font-size: 16px; }
+}
