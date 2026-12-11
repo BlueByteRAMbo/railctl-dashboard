@@ -10,7 +10,7 @@ export async function POST(request) {
   const body = await request.json().catch(() => null);
   const pnr = String(body?.pnr || '');
   if (!isPnr(pnr)) return fail('Enter a 10-digit PNR');
-  if (!allow(request, 5)) return fail('Too many requests. Wait a minute.', 429);
+  if (!allow(request, 'pnr', 5)) return fail('Too many requests. Wait a minute.', 429);
   try {
     const data = await callRail(`pnr:${pnr}`, 0, () => checkPNRStatus(pnr));
     return NextResponse.json({ data: toPnr(data) }, { headers: { 'Cache-Control': 'no-store' } });
