@@ -36,7 +36,7 @@ export default function AvailabilityPage() {
 
   const fareRows = data ? [
     ['Base fare', data.fare.base], ['Reservation', data.fare.reservation], ['Superfast', data.fare.superfast],
-    ['Catering', data.fare.catering], ['Dynamic fare', data.fare.dynamic], ['GST', data.fare.gst],
+    ['Catering', data.fare.catering], ['Dynamic fare', data.fare.dynamic], ['GST', data.fare.gst], ['Other charges', data.fare.other],
   ].filter(([, v]) => v) : [];
 
   return (

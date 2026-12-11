@@ -2,7 +2,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Delay } from './ui';
 
-const t = (x) => x || '—';
+// '16:50 11-Dec' -> time on top, date below.
+const t = (x) => {
+  if (!x) return '—';
+  const [hm, date] = String(x).split(' ');
+  return date ? <>{hm}<small>{date}</small></> : hm;
+};
 
 /** Vertical track: every stop and every station passed through, with the train marker. */
 export default function Track({ points }) {

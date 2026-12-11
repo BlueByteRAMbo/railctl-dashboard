@@ -884,3 +884,4 @@ a.btn { text-decoration: none; display: inline-block; }
   .tr-row { grid-template-columns: 54px 30px 1fr; }
   .input-field select { width: 100%; }
 }
+.tr-time small { display: block; font-size: 9px; color: var(--text-muted); }
