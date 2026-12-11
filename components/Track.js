@@ -18,7 +18,8 @@ export default function Track({ points }) {
   if (cur < 0) cur = points.map((p) => p.state).lastIndexOf('passed');
   const passCount = points.filter((p) => p.type === 'pass').length;
 
-  const jump = () => here.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  // Instant scroll: a smooth scroll over hundreds of rows gets cut short.
+  const jump = () => here.current?.scrollIntoView({ block: 'center' });
   useEffect(() => { const id = setTimeout(jump, 300); return () => clearTimeout(id); }, [points]);
 
   // Build the visible list; hidden in-between stations collapse into one line.
@@ -70,7 +71,12 @@ export default function Track({ points }) {
                       <div className="act">{t(p.arrival.actual === 'SRC' ? p.departure.actual : p.arrival.actual)}</div>
                     )}
                   </>
-                ) : <div className="sched dim">{t(p.arrival.scheduled || p.departure.scheduled)}</div>}
+                ) : (
+                  <>
+                    <div className="sched dim">{t(p.arrival.scheduled || p.departure.scheduled)}</div>
+                    {(p.arrival.actual || p.departure.actual) && <div className="act">{t(p.arrival.actual || p.departure.actual)}</div>}
+                  </>
+                )}
               </div>
               <div className="tr-rail">
                 <span className="tr-dot" />
@@ -85,8 +91,8 @@ export default function Track({ points }) {
                 </div>
                 {p.type === 'stop' ? (
                   <div className="tr-sub">
-                    {p.arrival.scheduled && p.arrival.scheduled !== 'SRC' && <span>Arr {p.arrival.scheduled}{p.arrival.actual ? ` → ${p.arrival.actual}` : ''}</span>}
-                    {p.departure.scheduled && p.departure.scheduled !== 'DSTN' && <span>Dep {p.departure.scheduled}{p.departure.actual ? ` → ${p.departure.actual}` : ''}</span>}
+                    {p.arrival.scheduled && p.arrival.scheduled !== 'SRC' && <span>Arr {p.arrival.scheduled}{p.arrival.actual ? `${state === 'upcoming' ? ' · expected ' : ' → '}${p.arrival.actual}` : ''}</span>}
+                    {p.departure.scheduled && p.departure.scheduled !== 'DSTN' && <span>Dep {p.departure.scheduled}{p.departure.actual ? `${state === 'upcoming' ? ' · expected ' : ' → '}${p.departure.actual}` : ''}</span>}
                     {p.km !== null && <span>{p.km} km</span>}
                   </div>
                 ) : p.km !== null && <div className="tr-sub"><span>{p.km} km · passes without stopping</span></div>}
